@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日用選物｜每日操作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 pb-14">
+  <div class="max-w-md mx-auto p-4 space-y-5">
+
+    <header class="pt-2 flex items-end justify-between">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">🧾 日用選物｜每日操作台</h1>
+        <p id="statusText" class="text-xs text-slate-500 mt-1">準備載入選品庫…</p>
+      </div>
+      <button onclick="init()" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 active:scale-95">
+        重新整理
+      </button>
+    </header>
+
+    <!-- 每日 3 格打卡 -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+      <h2 class="text-sm font-semibold text-slate-700">今日小任務（做完打勾）</h2>
+      <label class="flex items-center gap-3 text-sm cursor-pointer">
+        <input type="checkbox" class="task-cb w-5 h-5 rounded accent-emerald-600" />
+        <span>發 1 篇 Threads（複製下方文案即可）</span>
+      </label>
+      <label class="flex items-center gap-3 text-sm cursor-pointer">
+        <input type="checkbox" class="task-cb w-5 h-5 rounded accent-emerald-600" />
+        <span>回 2 則海巡推薦留言（先給建議再貼連結）</span>
+      </label>
+      <label class="flex items-center gap-3 text-sm cursor-pointer">
+        <input type="checkbox" class="task-cb w-5 h-5 rounded accent-emerald-600" />
+        <span>看一眼蝦皮 / momo / 聯盟網後台</span>
+      </label>
+    </section>
+
+    <!-- 管道切換（自動組裝 Sub-ID） -->
+    <section class="flex gap-2">
+      <button onclick="setChannel('threads')" id="btn-threads" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">Threads</button>
+      <button onclick="setChannel('fb')" id="btn-fb" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">FB 粉專</button>
+      <button onclick="setChannel('vocus')" id="btn-vocus" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">方格子</button>
+    </section>
+
+    <!-- 商品卡片區 -->
+    <div id="product-list" class="space-y-4"></div>
+
+    <!-- 海巡回覆草稿區 -->
+    <section class="space-y-2.5 pt-1">
+      <h2 class="text-sm font-semibold text-slate-700">海巡回覆草稿（挑適合的手動貼）</h2>
+      <div id="copy-list" class="space-y-3"></div>
+    </section>
+
+  </div>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-full opacity-0 transition-opacity pointer-events-none">
+    已複製！可以直接去貼上
+  </div>
+
+  <script>
+    const CONFIG = {
+      API_URL: 'https://script.google.com/macros/s/AKfycbwMuarTL6KED4GM3lAVTMkK55WWOa_PzJZwGEjUPRuxdoPZuW47Brljbc4QLh_1fj6P5g/exec'
+    };
+
+    const FALLBACK_DATA = {
+      products: [
+        {
+          id: 'tissue_01',
+          商品名稱: '舒潔 4層抽取式衛生紙 100抽x72包',
+          平台: '蝦皮',
+          原價特價: '$699',
+          換算單價: '$0.097/抽',
+          基礎分潤連結: 'https://s.shopee.tw/EXAMPLE_LINK_1',
+          文案草稿: '衛生紙不要只看總價！幫大家算好了，這箱 4 層厚實款折下來一抽不到 0.1 元，濕擦也不太會掉屑。\n租屋處沒電梯的話直接宅配到家超省事，連結我放在留言區一樓 👇',
+          狀態: '待測'
+        }
+      ],
+      copies: [
+        {
+          日期: '2026-12-30',
+          對應商品ID: 'tissue_01',
+          平台: 'Threads',
+          來源類型: '海巡回覆',
+          原文或關鍵字: '衛生紙 推薦',
+          回覆或文案草稿: '我自己會先看單抽價跟濕擦會不會掉屑，箱購如果家裡放得下通常比較划算。',
+          已發布: false
+        }
+      ]
+    };
+
+    let currentChannel = 'threads';
+    let state = { products: [], copies: [] };
+
+    function setChannel(ch) {
+      currentChannel = ch;
+      document.querySelectorAll('.channel-btn').forEach(btn => {
+        btn.className = 'channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200';
+      });
+      document.getElementById(`btn-${ch}`).className = 'channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white';
+      render();
+    }
+
+    function buildSubUrl(baseLink, platform, channel, id) {
+      if (!baseLink) return '';
+      const param = String(platform).toLowerCase() === 'momo' ? 'Sub_id' : 'sub_id';
+      const sep = baseLink.includes('?') ? '&' : '?';
+      return `${baseLink}${sep}${param}=${encodeURIComponent(`${channel}_${id || 'item'}`)}`;
+    }
+
+    function copyText(text) {
+      if (!text) return;
+      navigator.clipboard.writeText(text);
+      const toast = document.getElementById('toast');
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 1800);
+    }
+
+    function bindChecklistPersistence() {
+      const todayKey = `tasks_${new Date().toISOString().slice(0, 10)}`;
+      const boxes = [...document.querySelectorAll('.task-cb')];
+      const saved = JSON.parse(localStorage.getItem(todayKey) || '[]');
+      boxes.forEach((cb, idx) => {
+        cb.checked = Boolean(saved[idx]);
+        cb.onchange = () => {
+          localStorage.setItem(todayKey, JSON.stringify(boxes.map(x => x.checked)));
+        };
+      });
+    }
+
+    function render() {
+      const prodEl = document.getElementById('product-list');
+      const copyEl = document.getElementById('copy-list');
+
+      prodEl.innerHTML = state.products.map((p, idx) => {
+        const id = p.id || `item_${idx + 1}`;
+        const platform = p['平台'] || '蝦皮';
+        const priceText = [p['原價特價'], p['換算單價']].filter(Boolean).join('（') + (p['換算單價'] ? '）' : '');
+        const subUrl = buildSubUrl(p['基礎分潤連結'], platform, currentChannel, id);
+        const copy = p['文案草稿'] || '';
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-3">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 mb-1">${platform}</span>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${p['商品名稱'] || ''}</h3>
+              </div>
+              <span class="text-xs font-bold text-rose-600 whitespace-nowrap">${priceText}</span>
+            </div>
+            <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl whitespace-pre-line leading-relaxed">${copy}</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick='copyText(${JSON.stringify(copy)})' class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold active:scale-95 transition">複製文案</button>
+              <button onclick='copyText(${JSON.stringify(subUrl)})' ${subUrl ? '' : 'disabled'} class="py-2.5 rounded-xl bg-emerald-600 disabled:bg-slate-200 text-white text-xs font-semibold active:scale-95 transition">複製留言連結</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="text-xs text-slate-400">目前沒有上架中的商品</p>';
+
+      const pendingCopies = state.copies.filter(c => {
+        const hasContent = String(c['回覆或文案草稿'] || '').trim() !== '';
+        const notPublished = String(c['已發布']).toUpperCase() !== 'TRUE';
+        return hasContent && notPublished;
+      });
+
+      copyEl.innerHTML = pendingCopies.map(c => {
+        const draft = c['回覆或文案草稿'] || '';
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>${c['平台'] || ''} · ${c['來源類型'] || ''}</span>
+              <span>關鍵字：${c['原文或關鍵字'] || ''}</span>
+            </div>
+            <p class="text-xs text-slate-700 leading-relaxed">${draft}</p>
+            <button onclick='copyText(${JSON.stringify(draft)})' class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">複製回覆草稿</button>
+          </div>
+        `;
+      }).join('') || '<p class="text-xs text-slate-400">目前沒有待回覆草稿</p>';
+    }
+
+    async function init() {
+      const statusEl = document.getElementById('statusText');
+      statusEl.textContent = '正在同步 Google Sheets…';
+      try {
+        const res = await fetch(`${CONFIG.API_URL}?action=all`);
+        const data = await res.json();
+        state.products = (data.products || []).filter(p => p['商品名稱'] && p['狀態'] !== '已下架');
+        state.copies = (data.copies || []).filter(c => c['回覆或文案草稿']);
+        statusEl.textContent = `已同步 ${state.products.length} 項商品`;
+      } catch (err) {
+        state = FALLBACK_DATA;
+        statusEl.textContent = '同步失敗，暫用範例資料（請確認部署權限為「所有人」）';
+      }
+      render();
+    }
+
+    bindChecklistPersistence();
+    init();
+  </script>
+</body>
+</html>
