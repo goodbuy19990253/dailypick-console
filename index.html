@@ -4,50 +4,85 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>" />
   <title>日用選物｜每日操作台</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 pb-14">
 
-  <!-- 通關密語輸入畫面 -->
+  <!-- 載入中畫面 -->
+  <div id="loadingScreen" class="max-w-md mx-auto p-4 min-h-[80vh] flex items-center justify-center">
+    <p class="text-xs text-slate-500">正在確認登入狀態…</p>
+  </div>
+
+  <!-- Google 登入畫面 -->
   <div id="authScreen" class="max-w-md mx-auto p-4 min-h-[80vh] flex items-center justify-center hidden">
-    <form id="authForm" class="w-full bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+    <div class="w-full bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-5">
       <div>
         <h1 class="text-xl font-bold text-slate-900">🧾 日用選物｜每日操作台</h1>
-        <p class="text-xs text-slate-500 mt-1">請輸入通關密語以存取選品庫</p>
+        <p class="text-xs text-slate-500 mt-1">請使用 Google 帳戶登入以存取選品庫</p>
       </div>
-      <div class="space-y-2">
-        <input
-          id="tokenInput"
-          type="password"
-          autocomplete="current-password"
-          placeholder="請輸入通關密語"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400"
-        />
-        <p id="authError" class="text-xs text-rose-600 hidden"></p>
-      </div>
+      <p id="authError" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2 hidden"></p>
       <button
-        type="submit"
-        class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold active:scale-95 transition"
+        id="googleSignInBtn"
+        type="button"
+        class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2.5 shadow-sm active:scale-95 transition"
       >
-        進入操作台
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+          <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>使用 Google 帳戶登入</span>
       </button>
-    </form>
+      <p class="text-[11px] text-slate-400 text-center leading-relaxed">
+        首次登入帳號將自動送出審核，需由管理員核准後方可檢視內容。
+      </p>
+    </div>
+  </div>
+
+  <!-- 待審核 / 已停用 / 驗證錯誤畫面 -->
+  <div id="accessScreen" class="max-w-md mx-auto p-4 min-h-[80vh] flex items-center justify-center hidden">
+    <div class="w-full bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">🧾 日用選物｜每日操作台</h1>
+        <p id="accessEmail" class="text-xs text-slate-500 mt-1 break-all"></p>
+      </div>
+      <div id="accessMessageBox" class="rounded-xl px-3.5 py-3 text-xs leading-relaxed border"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="recheckBtn"
+          type="button"
+          class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold active:scale-95 transition"
+        >
+          重新檢查狀態
+        </button>
+        <button
+          id="accessLogoutBtn"
+          type="button"
+          class="py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold active:scale-95 transition"
+        >
+          切換帳號 / 登出
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- 主操作台 -->
   <div id="appScreen" class="max-w-md mx-auto p-4 space-y-5 hidden">
 
     <header class="pt-2 flex items-end justify-between gap-2">
-      <div>
+      <div class="min-w-0">
         <h1 class="text-xl font-bold text-slate-900">🧾 日用選物｜每日操作台</h1>
         <p id="statusText" class="text-xs text-slate-500 mt-1">準備載入選品庫…</p>
+        <p id="userBadge" class="text-[11px] text-slate-400 mt-0.5 truncate"></p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="init()" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 active:scale-95">
+        <button id="refreshBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 active:scale-95">
           重新整理
         </button>
-        <button onclick="logout()" class="text-xs px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 active:scale-95">
+        <button id="logoutBtn" type="button" class="text-xs px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 active:scale-95">
           登出
         </button>
       </div>
@@ -72,9 +107,9 @@
 
     <!-- 管道切換（自動組裝 Sub-ID） -->
     <section class="flex gap-2">
-      <button onclick="setChannel('threads')" id="btn-threads" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">Threads</button>
-      <button onclick="setChannel('fb')" id="btn-fb" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">FB 粉專</button>
-      <button onclick="setChannel('vocus')" id="btn-vocus" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">方格子</button>
+      <button type="button" data-channel="threads" id="btn-threads" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">Threads</button>
+      <button type="button" data-channel="fb" id="btn-fb" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">FB 粉專</button>
+      <button type="button" data-channel="vocus" id="btn-vocus" class="channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">方格子</button>
     </section>
 
     <!-- 商品卡片區 -->
@@ -86,50 +121,66 @@
       <div id="copy-list" class="space-y-3"></div>
     </section>
 
+    <!-- Admin 專用：人員審核列表 -->
+    <section id="adminSection" class="space-y-2.5 pt-3 border-t border-slate-200 hidden">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-semibold text-slate-700">人員審核列表</h2>
+          <span id="pendingBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hidden"></span>
+        </div>
+        <button id="reloadUsersBtn" type="button" class="text-[11px] text-slate-500 hover:text-slate-800">
+          重整名單
+        </button>
+      </div>
+      <div id="user-list" class="space-y-2.5"></div>
+    </section>
+
   </div>
 
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs px-4 py-2.5 rounded-full opacity-0 transition-opacity pointer-events-none">
     已複製！可以直接去貼上
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+
     const CONFIG = {
       API_URL: 'https://script.google.com/macros/s/AKfycbwMuarTL6KED4GM3lAVTMkK55WWOa_PzJZwGEjUPRuxdoPZuW47Brljbc4QLh_1fj6P5g/exec'
     };
 
-    const TOKEN_KEY = 'api_token';
-
-    const FALLBACK_DATA = {
-      products: [
-        {
-          id: 'tissue_01',
-          商品名稱: '舒潔 4層抽取式衛生紙 100抽x72包',
-          平台: '蝦皮',
-          原價特價: '$699',
-          換算單價: '$0.097/抽',
-          基礎分潤連結: 'https://s.shopee.tw/EXAMPLE_LINK_1',
-          文案草稿: '衛生紙不要只看總價！幫大家算好了，這箱 4 層厚實款折下來一抽不到 0.1 元，濕擦也不太會掉屑。\n租屋處沒電梯的話直接宅配到家超省事，連結我放在留言區一樓 👇',
-          狀態: '待測'
-        }
-      ],
-      copies: [
-        {
-          日期: '2026-12-30',
-          對應商品ID: 'tissue_01',
-          平台: 'Threads',
-          來源類型: '海巡回覆',
-          原文或關鍵字: '衛生紙 推薦',
-          回覆或文案草稿: '我自己會先看單抽價跟濕擦會不會掉屑，箱購如果家裡放得下通常比較划算。',
-          已發布: false
-        }
-      ]
+    const firebaseConfig = {
+      apiKey: 'AIzaSyAX75uGMDjGuZxH8Wt6639-3Q36annGwLc',
+      authDomain: 'dailypick-console.firebaseapp.com',
+      projectId: 'dailypick-console',
+      storageBucket: 'dailypick-console.firebasestorage.app',
+      messagingSenderId: '104812641011',
+      appId: '1:104812641011:web:0578b1abeb1ce6a1515586',
+      measurementId: 'G-QYZMMB4N9B'
     };
 
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: 'select_account' });
+
     let currentChannel = 'threads';
-    let state = { products: [], copies: [] };
+    let state = { products: [], copies: [], users: [] };
+    let currentUser = null;
     let renderedProducts = [];
     let renderedCopies = [];
+    let renderedUsers = [];
     let activeRequestId = 0;
+    let toastTimer = null;
+
+    // 清除舊版通關密語殘留
+    try { localStorage.removeItem('api_token'); } catch {}
 
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -152,9 +203,14 @@
       }
     }
 
+    function showOnlyScreen(id) {
+      ['loadingScreen', 'authScreen', 'accessScreen', 'appScreen'].forEach(screenId => {
+        document.getElementById(screenId).classList.toggle('hidden', screenId !== id);
+      });
+    }
+
     function showAuthScreen(errorMessage = '') {
-      document.getElementById('appScreen').classList.add('hidden');
-      document.getElementById('authScreen').classList.remove('hidden');
+      showOnlyScreen('authScreen');
       const errEl = document.getElementById('authError');
       if (errorMessage) {
         errEl.textContent = errorMessage;
@@ -163,30 +219,36 @@
         errEl.textContent = '';
         errEl.classList.add('hidden');
       }
-      document.getElementById('tokenInput').focus();
     }
 
-    function showAppScreen() {
-      document.getElementById('authScreen').classList.add('hidden');
-      document.getElementById('appScreen').classList.remove('hidden');
+    function showAccessScreen(email, message, tone = 'amber') {
+      showOnlyScreen('accessScreen');
+      document.getElementById('accessEmail').textContent = email ? `登入帳號：${email}` : '';
+      const box = document.getElementById('accessMessageBox');
+      box.textContent = message;
+      const toneMap = {
+        amber: 'bg-amber-50 border-amber-200 text-amber-800',
+        rose: 'bg-rose-50 border-rose-200 text-rose-700'
+      };
+      box.className = `rounded-xl px-3.5 py-3 text-xs leading-relaxed border ${toneMap[tone] || toneMap.amber}`;
     }
 
-    function logout() {
-      activeRequestId++;
-      localStorage.removeItem(TOKEN_KEY);
-      state = { products: [], copies: [] };
-      renderedProducts = [];
-      renderedCopies = [];
-      document.getElementById('tokenInput').value = '';
-      showAuthScreen('');
+    function showToast(message = '已複製！可以直接去貼上') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 1800);
     }
 
     function setChannel(ch) {
       currentChannel = ch;
       document.querySelectorAll('.channel-btn').forEach(btn => {
-        btn.className = 'channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200';
+        const active = btn.dataset.channel === ch;
+        btn.className = active
+          ? 'channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white'
+          : 'channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200';
       });
-      document.getElementById(`btn-${ch}`).className = 'channel-btn flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white';
       render();
     }
 
@@ -200,58 +262,91 @@
 
     function copyText(text) {
       if (!text) return;
-      navigator.clipboard.writeText(text);
-      const toast = document.getElementById('toast');
-      toast.classList.remove('opacity-0');
-      setTimeout(() => toast.classList.add('opacity-0'), 1800);
+      navigator.clipboard.writeText(text).then(
+        () => showToast('已複製！可以直接去貼上'),
+        () => showToast('複製失敗，請手動選取複製')
+      );
     }
 
-    function bindChecklistPersistence() {
-      const todayKey = `tasks_${new Date().toISOString().slice(0, 10)}`;
-      const boxes = [...document.querySelectorAll('.task-cb')];
-      const saved = JSON.parse(localStorage.getItem(todayKey) || '[]');
-      boxes.forEach((cb, idx) => {
-        cb.checked = Boolean(saved[idx]);
-        cb.onchange = () => {
-          localStorage.setItem(todayKey, JSON.stringify(boxes.map(x => x.checked)));
-        };
-      });
+    function clearState() {
+      state = { products: [], copies: [], users: [] };
+      currentUser = null;
+      renderedProducts = [];
+      renderedCopies = [];
+      renderedUsers = [];
     }
 
-    function bindCopyDelegation() {
-      document.getElementById('product-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-action][data-index]');
-        if (!btn) return;
-        const item = renderedProducts[Number(btn.dataset.index)];
-        if (!item) return;
-        if (btn.dataset.action === 'copy-text') {
-          copyText(item.copy);
-        } else if (btn.dataset.action === 'copy-url') {
-          copyText(item.subUrl);
+    function statusMeta(status) {
+      const s = String(status || 'pending').toLowerCase();
+      if (s === 'approved') return { label: '已核准', cls: 'bg-emerald-50 text-emerald-700' };
+      if (s === 'disabled') return { label: '已停用', cls: 'bg-slate-200 text-slate-600' };
+      return { label: '待審核', cls: 'bg-amber-50 text-amber-700' };
+    }
+
+    function renderUsers() {
+      const adminSection = document.getElementById('adminSection');
+      const userListEl = document.getElementById('user-list');
+      const pendingBadge = document.getElementById('pendingBadge');
+
+      if (!currentUser || currentUser.role !== 'admin') {
+        adminSection.classList.add('hidden');
+        userListEl.innerHTML = '';
+        return;
+      }
+
+      adminSection.classList.remove('hidden');
+      renderedUsers = (state.users || []).map(u => ({
+        email: String(u.email || '').trim().toLowerCase(),
+        name: String(u.name || '').trim(),
+        role: String(u.role || 'member').trim().toLowerCase(),
+        status: String(u.status || 'pending').trim().toLowerCase()
+      }));
+
+      const pendingCount = renderedUsers.filter(u => u.status === 'pending').length;
+      if (pendingCount > 0) {
+        pendingBadge.textContent = `${pendingCount} 待審核`;
+        pendingBadge.classList.remove('hidden');
+      } else {
+        pendingBadge.classList.add('hidden');
+      }
+
+      userListEl.innerHTML = renderedUsers.map((u, idx) => {
+        const meta = statusMeta(u.status);
+        const isSelf = u.email === currentUser.email;
+        const displayName = u.name || u.email.split('@')[0] || '未命名';
+        let actionsHtml = '';
+
+        if (u.status === 'pending') {
+          actionsHtml = `
+            <button type="button" data-user-action="approved" data-user-index="${idx}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold active:scale-95">核准</button>
+            <button type="button" data-user-action="disabled" data-user-index="${idx}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 text-[11px] font-semibold active:scale-95">停用</button>
+          `;
+        } else if (u.status === 'approved') {
+          actionsHtml = isSelf
+            ? '<span class="text-[11px] text-slate-400">目前帳號</span>'
+            : `<button type="button" data-user-action="disabled" data-user-index="${idx}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-rose-600 text-[11px] font-semibold active:scale-95">停用</button>`;
+        } else {
+          actionsHtml = `
+            <button type="button" data-user-action="approved" data-user-index="${idx}" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold active:scale-95">重新啟用</button>
+          `;
         }
-      });
 
-      document.getElementById('copy-list').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-action="copy-draft"][data-index]');
-        if (!btn) return;
-        const item = renderedCopies[Number(btn.dataset.index)];
-        if (!item) return;
-        copyText(item.draft);
-      });
-    }
-
-    function bindAuthForm() {
-      document.getElementById('authForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const token = document.getElementById('tokenInput').value.trim();
-        if (!token) {
-          showAuthScreen('請輸入通關密語');
-          return;
-        }
-        localStorage.setItem(TOKEN_KEY, token);
-        document.getElementById('tokenInput').value = '';
-        init();
-      });
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(displayName)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(u.role)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${meta.cls}">${escapeHtml(meta.label)}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(u.email)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${actionsHtml}
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="text-xs text-slate-400">目前尚無人員資料</p>';
     }
 
     function render() {
@@ -306,32 +401,58 @@
             <button type="button" data-action="copy-draft" data-index="${idx}" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">複製回覆草稿</button>
           </div>
         `).join('') || '<p class="text-xs text-slate-400">目前沒有待回覆草稿</p>';
+
+      renderUsers();
     }
 
-    async function init() {
-      const token = (localStorage.getItem(TOKEN_KEY) || '').trim();
-      if (!token) {
-        state = { products: [], copies: [] };
+    async function loadConsoleData(forceRefreshToken = false) {
+      const fbUser = auth.currentUser;
+      if (!fbUser) {
+        clearState();
         showAuthScreen('');
         return;
       }
 
       const reqId = ++activeRequestId;
-      showAppScreen();
+      showOnlyScreen('appScreen');
       const statusEl = document.getElementById('statusText');
+      const userBadgeEl = document.getElementById('userBadge');
       statusEl.textContent = '正在同步 Google Sheets…';
+      userBadgeEl.textContent = fbUser.email || '';
 
       try {
-        const res = await fetch(`${CONFIG.API_URL}?action=all&token=${encodeURIComponent(token)}`);
+        const idToken = await fbUser.getIdToken(forceRefreshToken);
+        const res = await fetch(`${CONFIG.API_URL}?action=all&id_token=${encodeURIComponent(idToken)}`);
         const data = await res.json();
         if (reqId !== activeRequestId) return;
 
+        if (data && data.error === 'Pending') {
+          clearState();
+          showAccessScreen(
+            data.email || fbUser.email || '',
+            data.message || '你的帳號已登記，目前待管理員審核核准後方可使用。',
+            'amber'
+          );
+          return;
+        }
+
+        if (data && data.error === 'Forbidden') {
+          clearState();
+          showAccessScreen(
+            data.email || fbUser.email || '',
+            data.message || '你的帳號目前已停用或無存取權限，請聯繫管理員。',
+            'rose'
+          );
+          return;
+        }
+
         if (data && data.error === 'Unauthorized') {
-          localStorage.removeItem(TOKEN_KEY);
-          state = { products: [], copies: [] };
-          renderedProducts = [];
-          renderedCopies = [];
-          showAuthScreen('通關密語錯誤');
+          clearState();
+          showAccessScreen(
+            fbUser.email || '',
+            '後端身分驗證未通過，請確認 Apps Script 已更新為 Firebase 驗證版本並重新部署，或登出後重新登入。',
+            'rose'
+          );
           return;
         }
 
@@ -339,21 +460,161 @@
           throw new Error((data && data.error) || `HTTP ${res.status}`);
         }
 
+        currentUser = data.user || { email: fbUser.email || '', name: fbUser.displayName || '', role: 'member' };
         state.products = (data.products || []).filter(p => p['商品名稱'] && p['狀態'] !== '已下架');
         state.copies = (data.copies || []).filter(c => c['回覆或文案草稿']);
+        state.users = Array.isArray(data.users) ? data.users : [];
         statusEl.textContent = `已同步 ${state.products.length} 項商品`;
+        userBadgeEl.textContent = `${currentUser.email}（${currentUser.role === 'admin' ? '管理員' : '成員'}）`;
+        render();
       } catch (err) {
         if (reqId !== activeRequestId) return;
-        state = FALLBACK_DATA;
-        statusEl.textContent = '同步失敗，暫用範例資料（請確認部署權限與網路狀態）';
+        state.products = [];
+        state.copies = [];
+        state.users = [];
+        statusEl.textContent = '同步失敗，請確認 Apps Script 部署狀態與網路連線';
+        render();
       }
-      render();
+    }
+
+    async function updateUserStatus(targetEmail, newStatus, btn) {
+      const fbUser = auth.currentUser;
+      if (!fbUser || !currentUser || currentUser.role !== 'admin') return;
+
+      const reqId = activeRequestId;
+      btn.disabled = true;
+      const originalText = btn.textContent;
+      btn.textContent = '處理中…';
+
+      try {
+        const idToken = await fbUser.getIdToken();
+        const res = await fetch(CONFIG.API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'approve',
+            id_token: idToken,
+            email: targetEmail,
+            status: newStatus
+          })
+        });
+        const data = await res.json();
+        if (reqId !== activeRequestId) return;
+
+        if (!data || !data.ok) {
+          showToast(data && data.error === 'CannotDisableSelf' ? '無法停用自己的管理員帳號' : '更新失敗，請稍後再試');
+          btn.disabled = false;
+          btn.textContent = originalText;
+          return;
+        }
+
+        state.users = Array.isArray(data.users) ? data.users : state.users;
+        renderUsers();
+        showToast(newStatus === 'approved' ? '已核准 / 啟用帳號' : '已停用帳號');
+      } catch {
+        showToast('更新失敗，請確認網路與後端部署');
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+
+    async function handleGoogleSignIn() {
+      const btn = document.getElementById('googleSignInBtn');
+      btn.disabled = true;
+      showAuthScreen('');
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        const code = err && err.code ? String(err.code) : '';
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          showAuthScreen('');
+        } else if (code === 'auth/popup-blocked') {
+          showAuthScreen('登入視窗被瀏覽器封鎖，請允許彈出視窗或改用 Safari / Chrome 開啟。');
+        } else if (code === 'auth/unauthorized-domain') {
+          showAuthScreen('此網域尚未加入 Firebase 授權網域，請至 Authentication → Settings 新增 goodbuy19990253.github.io。');
+        } else {
+          showAuthScreen(`登入失敗（${code || '請稍後再試'}），請確認 Firebase 已啟用 Google 登入。`);
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      activeRequestId++;
+      clearState();
+      try {
+        await signOut(auth);
+      } catch {}
+      showAuthScreen('');
+    }
+
+    function bindChecklistPersistence() {
+      const todayKey = `tasks_${new Date().toISOString().slice(0, 10)}`;
+      const boxes = [...document.querySelectorAll('.task-cb')];
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem(todayKey) || '[]'); } catch {}
+      boxes.forEach((cb, idx) => {
+        cb.checked = Boolean(saved[idx]);
+        cb.onchange = () => {
+          localStorage.setItem(todayKey, JSON.stringify(boxes.map(x => x.checked)));
+        };
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('googleSignInBtn').addEventListener('click', handleGoogleSignIn);
+      document.getElementById('refreshBtn').addEventListener('click', () => loadConsoleData(true));
+      document.getElementById('reloadUsersBtn').addEventListener('click', () => loadConsoleData(true));
+      document.getElementById('recheckBtn').addEventListener('click', () => loadConsoleData(true));
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+      document.getElementById('accessLogoutBtn').addEventListener('click', handleLogout);
+
+      document.querySelectorAll('.channel-btn').forEach(btn => {
+        btn.addEventListener('click', () => setChannel(btn.dataset.channel));
+      });
+
+      document.getElementById('product-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action][data-index]');
+        if (!btn) return;
+        const item = renderedProducts[Number(btn.dataset.index)];
+        if (!item) return;
+        if (btn.dataset.action === 'copy-text') {
+          copyText(item.copy);
+        } else if (btn.dataset.action === 'copy-url') {
+          copyText(item.subUrl);
+        }
+      });
+
+      document.getElementById('copy-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="copy-draft"][data-index]');
+        if (!btn) return;
+        const item = renderedCopies[Number(btn.dataset.index)];
+        if (!item) return;
+        copyText(item.draft);
+      });
+
+      document.getElementById('user-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-user-action][data-user-index]');
+        if (!btn) return;
+        const target = renderedUsers[Number(btn.dataset.userIndex)];
+        if (!target) return;
+        updateUserStatus(target.email, btn.dataset.userAction, btn);
+      });
     }
 
     bindChecklistPersistence();
-    bindCopyDelegation();
-    bindAuthForm();
-    init();
+    bindEvents();
+
+    onAuthStateChanged(auth, (fbUser) => {
+      if (!fbUser) {
+        activeRequestId++;
+        clearState();
+        showAuthScreen('');
+        return;
+      }
+      loadConsoleData(false);
+    });
   </script>
 </body>
 </html>
